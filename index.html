@@ -1089,13 +1089,21 @@ button:focus-visible, input:focus-visible { outline: 2px solid #FFC300; outline-
 }
 </script>
 <script>
-/* after the first paint, fetch the remaining pages one at a time so later spreads open at once */
-addEventListener('load', () => {
-  const urls = [...document.querySelectorAll('#store img')].map(i => i.getAttribute('src'));
-  let k = 0;
-  const next = () => { if (k >= urls.length) return; const im = new Image(); im.onload = im.onerror = next; im.src = urls[k++]; };
-  setTimeout(next, 300);
-});
+/* fetch only the next few pages ahead of the reader, so a slow connection is not spent on pages far away */
+{
+  const pg = document.getElementById('fbPg'), done = new Set(), FA = '۰۱۲۳۴۵۶۷۸۹';
+  const ahead = () => {
+    const nums = (pg.textContent.match(/[۰-۹0-9]+/g) || []).map(t => +t.replace(/[۰-۹]/g, d => FA.indexOf(d)));
+    if (nums.length < 2) return;
+    const total = nums[nums.length - 1], cur = Math.max(...nums.slice(0, -1));
+    for (let k = cur + 1; k <= Math.min(total, cur + 4); k++) {
+      if (done.has(k)) continue;
+      done.add(k); new Image().src = 'pages/' + String(k).padStart(2, '0') + '.jpg';
+    }
+  };
+  new MutationObserver(ahead).observe(pg, { childList: true, characterData: true, subtree: true });
+  addEventListener('load', () => setTimeout(ahead, 300));
+}
 </script>
 </body>
 </html>
